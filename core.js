@@ -37,8 +37,8 @@ const key=x=>str(x)&&/^[0-9a-f]{32}$/.test(x);
 // 白名单重建导入数据。备份中的内容、标签、网址都只用作文本。
 export function parseBackup(raw) {
     let data;
-    try {data=JSON.parse(raw);} catch {throw Error('无法解析 JSON，请选择浮生录·墨迹导出的备份。');}
-    ensure(data?.format===format && Array.isArray(data.groups),'请选择浮生录·墨迹 1.x 的 JSON 备份。');
+    try {data=JSON.parse(raw);} catch {throw Error('无法解析 JSON，请选择浮世录·墨迹导出的备份。');}
+    ensure(data?.format===format && Array.isArray(data.groups),'请选择浮世录·墨迹 1.x 的 JSON 备份。');
     const ids=new Set();
     return data.groups.map(g=>{
         ensure(g && key(g.id)&&key(g.rev)&&!ids.has(g.id)&&tick(g.deleted)&&tick(g.updated));

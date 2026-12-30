@@ -1,5 +1,5 @@
 import {connect} from './store.js';
-import {exchange} from './sync.js?v=1.2.1';
+import {exchange} from './sync.js?v=1.2.3';
 import {defaults,scan,extract,renderSections,cleanTemplates,mergeTemplates,validTag} from './sections.js';
 import {material,composeBlocks,placeBlock,ensure, makeGroup, titleOf, appendVersion, uid, matches, pack, parseBackup, planMerge} from './core.js';
 import {ctx,account,owners,sameOwner,current,sameChat,snapshot,chatsFor,openTarget,inputBox,reveal,fill} from './bridge.js';
@@ -32,7 +32,7 @@ const host=el('div');host.id='fushilu-host';
 const shadow=host.attachShadow({mode:'open'});
 const css=el('link');css.rel='stylesheet';css.href=new URL('reader.css',import.meta.url).href;
 const panel=el('dialog'),main=el('main'),bar=el('header'),notice=el('div','notice');
-panel.setAttribute('aria-label','浮生录·墨迹 · 消息收藏夹');
+panel.setAttribute('aria-label','浮世录·墨迹 · 消息收藏夹');
 notice.setAttribute('role','status');notice.hidden=true;
 const toTop=button('↑ 回顶',()=>{main.scrollTop=0;},'toTop','返回本页顶部');
 function syncTop(){toTop.hidden=main.scrollTop<220;}
@@ -41,7 +41,7 @@ syncTop();
 panel.append(bar,main,notice,toTop);shadow.append(css,panel);document.body.append(host);
 function tell(message,error=false){
     if(!panel.open){
-        if(window.toastr)window.toastr[error?'warning':'success'](String(message),'浮生录·墨迹',{escapeHtml:true});
+        if(window.toastr)window.toastr[error?'warning':'success'](String(message),'浮世录·墨迹',{escapeHtml:true});
         else window.alert(message);
         return;
     }
@@ -81,7 +81,7 @@ function backup(arr,all=false){
     const data=pack(arr);
     if(all)data.templates=templates();
     ensure(arr.length||data.templates?.length,'没有可导出的收藏或模板。');
-    download(JSON.stringify(data),'浮生录·墨迹备份-'+Date.now()+'.json','application/json');
+    download(JSON.stringify(data),'浮世录·墨迹备份-'+Date.now()+'.json','application/json');
 }
 async function copy(text){
     try{await navigator.clipboard.writeText(text);}
@@ -202,7 +202,7 @@ const frame=()=>stack.at(-1);
 function render(){
     const f=frame();
     bar.replaceChildren(stack.length>1?button('‹ 返回',back,'quiet'):el('span','mark','墨'),
-        el('h2','',f.title),stack.length===1?button('使用说明',help,'quiet'):el('span'),button('×',close,'close','关闭浮生录·墨迹'));
+        el('h2','',f.title),stack.length===1?button('使用说明',help,'quiet'):el('span'),button('×',close,'close','关闭浮世录·墨迹'));
     main.replaceChildren(f.node);main.scrollTop=f.scroll||0;syncTop();
     notice.hidden=true;if(!panel.open)panel.showModal();
 }
@@ -237,7 +237,7 @@ function home(keep=false){
     if(!keep){page=1;scope='all';}
     const scroll=keep?(stack.length===1?main.scrollTop:stack[0]?.scroll)||0:0;
     stack=[];picked.clear();pickMode=false;
-    push('浮生录·墨迹  v1.2.1',listPage());main.scrollTop=scroll;
+    push('浮世录·墨迹  v1.2.3',listPage());main.scrollTop=scroll;
 }
 async function start(){await refresh();query=category='';home();}
 // 相同文字可能在不同聊天重复出现，去重同时比较来源、日期与附件。
@@ -257,7 +257,7 @@ function syncStars(){
         let on=false;
         try{on=!!candidates.length&&!!savedCopy(snapshot(i),candidates);}catch{/* 生成中的末楼尚未定稿 */}
         star.classList.toggle('fa-solid',on);star.classList.toggle('fa-regular',!on);
-        star.title=on?'浮生录·墨迹 · 已收藏，点击阅读副本':'浮生录·墨迹 · 收藏当前这版全文';
+        star.title=on?'浮世录·墨迹 · 已收藏，点击阅读副本':'浮世录·墨迹 · 收藏当前这版全文';
         star.setAttribute('aria-label',star.title);
     }
 }
@@ -272,7 +272,7 @@ async function saveSnapshot({source,body,refs}){
     await commit([{after:g}]);
     ensure(get(g.id)?.items[0]?.body===body,'未能核对已保存的全文，请检查收藏夹。');
     if(panel.open){query=category='';home();read(get(g.id),get(g.id).items[0]);}
-    tell(source?'已收藏当前回复 · 从魔杖菜单打开「浮生录·墨迹」'+(refs.length?'。附件仅记录引用。':''):'已保存独立副本。此消息没有可定位的聊天来源。');
+    tell(source?'已收藏当前回复 · 从魔杖菜单打开「浮世录·墨迹」'+(refs.length?'。附件仅记录引用。':''):'已保存独立副本。此消息没有可定位的聊天来源。');
 }
 function historySearch(){
     const here=current(),chat=ctx().chat;
@@ -406,7 +406,7 @@ function listPage(){
         }
 
         if(!showing.length)list.append(el('article','empty',head(active.length?'没有匹配的收藏':'遇到喜欢的回复，点一下 ☆'),
-            active.length?button('清空条件',()=>{query=category='';home();}):hint('消息右上角的星标会保存当前这版全文。以后从魔杖菜单打开浮生录·墨迹，也可以在这里新建一条。')));
+            active.length?button('清空条件',()=>{query=category='';home();}):hint('消息右上角的星标会保存当前这版全文。以后从魔杖菜单打开浮世录·墨迹，也可以在这里新建一条。')));
     }
     draw();return node;
 }
@@ -611,7 +611,7 @@ function compose(base,pos,done,sectioned=false){
             menu.append(group);
         };
         const empty=el('option','','不加外层标签');empty.value='';menu.append(empty);
-        append('浮生录·墨迹默认',defaults.map(d=>d.tag));
+        append('浮世录·墨迹默认',defaults.map(d=>d.tag));
         append('本次素材',sources.flatMap(s=>scan(s.text).map(p=>p.tag)));
         append('个人模板',templates().flatMap(t=>t.zones.map(x=>x.tag)).filter(Boolean));
         if(z?.tag&&!Array.from(menu.options).some(o=>o.value===z.tag))append('当前',[z.tag]);
@@ -985,7 +985,7 @@ function attachments(g){
         const img=el('img');img.src=file.data;img.alt=file.name;img.loading='lazy';
         node.append(el('article','',head(file.name),img,row(button('保存图片',()=>{
             const a=el('a');a.href=file.data;
-            a.download='浮生录·墨迹-'+(i+1)+'.'+file.data.split('/')[1].split(';')[0];a.click();
+            a.download='浮世录·墨迹-'+(i+1)+'.'+file.data.split('/')[1].split(';')[0];a.click();
         }),button('移除图片',async()=>{
             if(confirm('从本组永久移除此图片？此操作不会进入回收站。'))await reload(d=>d.files.splice(i,1));
         },'danger'))));
@@ -1015,7 +1015,7 @@ function storageInfo(){
     }
     estimate();
     return el('div','tools',head('还能存多少？'),usage,button('刷新用量',estimate),
-        hint('浮生录·墨迹不限制条数、单篇字数或保存天数，也不会自动淘汰旧收藏。列表每页 20 条，可直接选页。'),
+        hint('浮世录·墨迹不限制条数、单篇字数或保存天数，也不会自动淘汰旧收藏。列表每页 20 条，可直接选页。'),
         hint('提示空间不足时，这次没有存好。先复制未保存的文字，导出全部 JSON 并检查文件，再清理不需要的图片或收藏、清空回收站后重试。只移入回收站不会腾出空间。不要直接清除网站数据。'));
 }
 function dataPage(){
@@ -1041,7 +1041,7 @@ function dataPage(){
         tell(await navigator.storage.persist()?'浏览器已允许此站点持久存储。仍请定期导出备份。':'浏览器未授予持久存储。请定期备份。');
     }));
     sec.append(storageInfo(),head('找回或彻底删除'),hint('找回时请用原浏览器的同一用户资料、原酒馆网址（包括端口）和原账号，重装后打开收藏夹。换过环境就在上面导入 JSON。'),
-        hint('要彻底清掉本账号的浮生录·墨迹数据，先把全部收藏移入回收站，再到「回收站」点「清空回收站」，并在这里删除全部模板。开启同步后删除也会同步。暂停或离线设备仍可能保留副本。不会删除聊天和已下载的备份。'),
+        hint('要彻底清掉本账号的浮世录·墨迹数据，先把全部收藏移入回收站，再到「回收站」点「清空回收站」，并在这里删除全部模板。开启同步后删除也会同步。暂停或离线设备仍可能保留副本。不会删除聊天和已下载的备份。'),
         button('删除全部个人模板',async()=>{
             ensure(templates().length,'还没有个人模板。');
             if(confirm('删除全部个人模板？同步开启后，其他设备也会删除这些模板。')){await writeTemplates([]);tell('个人模板已删除。');}
@@ -1049,14 +1049,14 @@ function dataPage(){
     push('备份与导入',sec);
 }
 function help(){
-    const sec=el('section','help',head('浮生录·墨迹 v1.2.1'),hint('作者 · 钟意'),head('电脑和手机怎么同步？'),hint('先在两端导出全部 JSON，再分别在首页开启同步。保存后自动上传，空闲时约 30 秒检查一次。编辑时暂缓接收，回列表后可点立即同步。只使用本酒馆的文件接口。冲突时分开保留。暂停不会移除服务器副本。'));
+    const sec=el('section','help',head('浮世录·墨迹 v1.2.3'),hint('作者 · 钟意'),head('电脑和手机怎么同步？'),hint('先在两端导出全部 JSON，再分别在首页开启同步。保存后自动上传，空闲时约 30 秒检查一次。编辑时暂缓接收，回列表后可点立即同步。只使用本酒馆的文件接口。冲突时分开保留。暂停不会移除服务器副本。'));
     sec.append(head('常用收藏怎么放在前面？'),el('p','','点标题左边的「置顶」，再点「已置顶」取消。置顶按整组保存，数量不限，新置顶的排在前面。可切换全部、置顶、未置顶。点「复制」直接复制原稿，展开后可选改编稿。'),
         head('怎么翻页？'),el('p','','每页 20 条，上下均可翻页或选页。多选可跨页，「全选筛选结果」包含当前筛选的所有页。向下滚动后点「↑ 回顶」。'),
         head('怎么复用分区？'),el('p','','进入「分区拼接」，调整好分区后点「拼接模板」，输入名称并保存。下次在同一处点「使用」。模板只存分区名、顺序、标签和间隔。套用会清空已选段落，保留素材，可撤销。'));
     for(const [title,body] of [
     [
         "收藏原文去了哪里？",
-        "点消息旁的 ☆，浮生录·墨迹会在这个浏览器里存下当时的全文。改路线、删聊天后，点收藏标题仍能读。「跳回原聊天」才需要原记录。消息里的图片只记地址，重要图片请在「组内附件」手动添加。"
+        "点消息旁的 ☆，浮世录·墨迹会在这个浏览器里存下当时的全文。改路线、删聊天后，点收藏标题仍能读。「跳回原聊天」才需要原记录。消息里的图片只记地址，重要图片请在「组内附件」手动添加。"
     ],
     [
         "删了插件，为什么收藏还在？",
@@ -1080,25 +1080,25 @@ function help(){
     ]
 ])sec.append(head(title),el('p','',body));
     sec.append(head('能存多久、多少篇？'),hint('插件没有设保存期限、字数或条数上限。空间不足不会自动覆盖旧收藏。到「备份与导入」查看用量和处理方法。'));
-    push('浮生录·墨迹 · 使用说明',sec);
+    push('浮世录·墨迹 · 使用说明',sec);
 }
 // 直接星标是常用入口；魔杖和扩展设置都能打开收藏夹。
 function init(){
     const open=()=>run(start);
     const wand=$('#extensionsMenu');
     if(ctx().actions?.register&&wand){
-        ctx().actions.register('fushilu:open',{place:'wand',icon:'fa-bookmark',label:'浮生录·墨迹 · 消息收藏夹',run:open});
+        ctx().actions.register('fushilu:open',{place:'wand',icon:'fa-bookmark',label:'浮世录·墨迹 · 消息收藏夹',run:open});
     }else if(wand){
-        const b=el('div','list-group-item flex-container flexGap5 interactable',el('i','fa-solid fa-bookmark'),'浮生录·墨迹 · 消息收藏夹');
+        const b=el('div','list-group-item flex-container flexGap5 interactable',el('i','fa-solid fa-bookmark'),'浮世录·墨迹 · 消息收藏夹');
         b.onclick=open;wand.append(b);
     }
     const settings=$('#extensions_settings2')||$('#extensions_settings');
-    if(settings)settings.append(button('浮生录·墨迹 v1.2.1 · 钟意 · 打开消息收藏夹',start,'menu_button fushilu-open'));
+    if(settings)settings.append(button('浮世录·墨迹 v1.2.3 · 钟意 · 打开消息收藏夹',start,'menu_button fushilu-open'));
     function mark(m){
         const box=m.querySelector('.mes_buttons');
         if(!box||box.querySelector('.fushilu-star'))return;
         const star=el('div','mes_button fushilu-star fa-regular fa-star');
-        star.title='浮生录·墨迹 · 收藏当前这版全文';star.setAttribute('aria-label',star.title);
+        star.title='浮世录·墨迹 · 收藏当前这版全文';star.setAttribute('aria-label',star.title);
         star.tabIndex=0;star.setAttribute('role','button');
         box.prepend(star);
     }

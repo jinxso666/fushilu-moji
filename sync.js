@@ -2,8 +2,10 @@
 import {parseBackup,pack,ensure,uid} from './core.js';
 import {key,obsolete} from './store.js';
 import {cleanTemplates} from './sections.js';
-const prefix='fushenglu-moji-v2-';
-const pattern=/^fushenglu-moji-v2-([gt]-[0-9a-f]{32}-[0-9a-f]{32})\.txt$/;
+const prefix='fushilu-moji-v2-';
+// 兼容已有收藏，仅用于定位旧文件。
+const previousPrefix='fushenglu-moji-v2-';
+const pattern=/^fushilu-moji-v2-([gt]-[0-9a-f]{32}-[0-9a-f]{32})\.txt$/;
 const file=k=>prefix+k+'.txt';
 const path=k=>'/user/files/'+file(k);
 const bad='同步文件校验失败，已停止处理。请保留本地备份。';
@@ -38,7 +40,7 @@ async function batches(items,fn){
 // 每个浏览器各写一份目录，目录只含修订编号。先核验正文，再发布目录，最后清理旧稿。
 // 目录未及时更新时，以实际存在的文件为准。升级酒馆后 /list 可以直接发现同一批正文。
 let legacyUntil=0;
-async function compatibility(request,handle){
+async function compatibility(request,handle,source=prefix){
     const exists=async urls=>{
         if(!urls.length)return [];
         const reply=await request('/api/files/verify',{urls});
@@ -50,7 +52,7 @@ async function compatibility(request,handle){
     if(!/^[0-9a-f]{32}$/.test(device||'')){
         device=uid();localStorage.setItem(pref,device);
     }
-    const catalogPath=i=>'/user/files/'+prefix+'catalog-'+i+'.txt';
+    const catalogPath=i=>'/user/files/'+source+'catalog-'+i+'.txt';
     async function read(url){
         const d=await request(url);
         ensure(d?.format==='moji-catalog/1'&&d.owner===handle&&/^[0-9a-f]{32}$/.test(d.device)
@@ -72,11 +74,12 @@ async function compatibility(request,handle){
         if(empty.length)free=empty[parseInt(device.slice(0,8),16)%empty.length];
     }
     const remote=new Set();
+    const locate=k=>'/user/files/'+source+k+'.txt';
     const keys=[...known];
     for(let i=0;i<keys.length;i+=256){
         const block=keys.slice(i,i+256);
-        const available=new Set(await exists(block.map(path)));
-        for(const k of block)if(available.has(path(k)))remote.add(k);
+        const available=new Set(await exists(block.map(locate)));
+        for(const k of block)if(available.has(locate(k)))remote.add(k);
     }
     async function publish(){
         const url=mine||free;
@@ -125,25 +128,31 @@ export async function exchange(db,handle,headers,enabled,canReceive=()=>true){
     }
     await verify();
     const list=Date.now()<legacyUntil?undefined:await request('/api/files/list',{prefix});
-    let remote,publish;
+    let remote,publish,previous;
     if(list===undefined){
         if(Date.now()>=legacyUntil)legacyUntil=Date.now()+15*60*1000;
         ({remote,publish}=await compatibility(request,handle));
+        previous=(await compatibility(request,handle,previousPrefix)).remote;
     }else{
         ensure(Array.isArray(list)&&list.every(x=>typeof x==='string'),'酒馆未提供文件列表。');
         remote=new Set(list.map(x=>x.match(pattern)?.[1]).filter(Boolean));
+        const prior=await request('/api/files/list',{prefix:previousPrefix});
+        ensure(Array.isArray(prior)&&prior.every(x=>typeof x==='string'),bad);
+        previous=new Set(prior.filter(x=>x.startsWith(previousPrefix)).map(x=>(prefix+x.slice(previousPrefix.length)).match(pattern)?.[1]).filter(Boolean));
     }
+    const readPath=k=>previous.has(k)&&!remote.has(k)?'/user/files/'+previousPrefix+k+'.txt':path(k);
+    const allRemote=new Set([...remote,...previous]);
     const before=await db.heads();
     const local=new Set(before.map(key)),old=obsolete(before);
-    const incoming=await batches([...remote].filter(k=>!local.has(k)&&!old.has(k)),
-        async k=>decode(await request(path(k)),k,handle));
+    const incoming=await batches([...allRemote].filter(k=>!local.has(k)&&!old.has(k)),
+        async k=>decode(await request(readPath(k)),k,handle));
     check();
     const deferred=incoming.length>0&&!canReceive();
     const result=incoming.length&&!deferred?await db.receive(incoming):{changed:0,conflicts:0};
     const heads=await db.heads();
     // 编辑中暂缓接收时，也不能把另一端已替代或已删除的旧稿重新上传。
     const superseded=obsolete(incoming);
-    const pending=heads.filter(h=>!remote.has(key(h))&&!superseded.has(key(h)));
+    const pending=heads.filter(h=>!allRemote.has(key(h))&&!superseded.has(key(h)));
     if(pending.length)await verify();
     await batches(pending,async h=>{
         const k=key(h),value=await db.item(h);
@@ -160,10 +169,11 @@ export async function exchange(db,handle,headers,enabled,canReceive=()=>true){
     if(publish&&pending.length){await verify();await publish();}
     // 只清理由已保存且已核验的后继明确取代的本插件文件。删除标记不带正文。
     const inactive=obsolete(heads);
-    const cleanup=[...remote].filter(k=>inactive.has(k));
+    const cleanup=[...remote].filter(k=>inactive.has(k)).map(path);
+    for(const k of previous)if(inactive.has(k))cleanup.push('/user/files/'+previousPrefix+k+'.txt');
     if(cleanup.length){
         await verify();
-        await batches(cleanup,k=>request('/api/files/delete',{path:path(k)}));
+        await batches(cleanup,url=>request('/api/files/delete',{path:url}));
     }
     return {...result,deferred,sent:pending.length,compat:!!publish};
 }
